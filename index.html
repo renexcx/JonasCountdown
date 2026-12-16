@@ -11,6 +11,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111;--paper:#2c2b2a;--ink:#eeece7;--head:#000}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#111;--paper:#2c2b2a;--ink:#eeece7;--head:#000}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{overscroll-behavior:none}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg) radial-gradient(#8884 1px,transparent 1px) 0 0/6px 6px;color:var(--ink);font:16px "Courier Prime","Courier New",monospace;text-align:center;overflow-x:hidden}
 main{max-width:360px;margin:auto;padding:20px 16px 40px}
@@ -32,7 +33,7 @@ h1{font-size:1.35rem;margin:0 0 18px;text-wrap:balance}
 .spruch{min-height:112px;display:grid;place-items:center;align-content:center;gap:6px;padding:10px;background:var(--blue);color:#171717;font-weight:700;border:2px solid #171717;box-shadow:4px 4px 0 #171717}
 .hinweis{margin-top:14px;font-size:.9rem}
 .oben .hinweis{animation:hops 1.2s infinite}
-.oben.zu{cursor:not-allowed;touch-action:pan-y}
+.oben.zu{cursor:not-allowed}
 .oben.zu .hinweis{animation:none}
 .wackel{animation:wackel .45s}
 @keyframes wackel{20%{transform:translateX(-7px) rotate(-.8deg)}40%{transform:translateX(7px) rotate(.8deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}

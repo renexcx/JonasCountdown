@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jonas’ Abreißkalender</title>
+<meta name="claude:search" content="Ein Retro-Abreißkalender als Praktikums-Countdown in Grau, Schwarz und Hellblau. Man reißt das Blatt mit dem Finger ab und sieht, wie viel Prozent der Arbeitstage geschafft sind. Dazu gezeichnete Äffchen und englische Popkultur-Sprüche. Auch: Tear-off-Kalender.">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#b8b6b1;--paper:#ecebe6;--ink:#171717;--metal:#8d8b86;--head:#1c1c1c;--blue:#a8d8ef;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111;--paper:#2c2b2a;--ink:#eeece7;--head:#000}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111;--paper:#2c2b2a;--ink:#eeece7;--head:#000}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(#8884 1px,transparent 1px) 0 0/6px 6px;color:var(--ink);font:16px "Courier Prime","Courier New",monospace;text-align:center;overflow-x:hidden}
+main{max-width:360px;margin:auto;padding:20px 16px 40px}
+h1{font-size:1.35rem;margin:0 0 18px;text-wrap:balance}
+.kopf{height:50px;background:var(--head);color:var(--blue);border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font:1.7rem "Bebas Neue",Impact,sans-serif;letter-spacing:.15em}
+.kopf i{width:15px;height:15px;border-radius:50%;background:var(--metal);box-shadow:inset 0 2px 3px #000a}
+.stapel{display:grid;grid-template-columns:minmax(0,1fr);box-shadow:0 5px 0 -1px var(--metal),0 10px 0 -3px var(--paper),0 14px 0 -5px var(--metal),0 24px 30px #0006}
+.blatt{grid-area:1/1;background:var(--paper);border-top:3px dashed var(--metal);padding:14px 18px 16px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.oben{z-index:2;touch-action:none;cursor:grab}
+.datum{font-weight:700;padding-bottom:6px;border-bottom:4px double var(--ink)}
+.zahl{font:clamp(4rem,24vw,6.5rem)/1.1 "Bebas Neue",Impact,sans-serif;margin-top:10px;white-space:nowrap}
+.zahl span{display:inline-block}
+.balken{height:18px;border:2px solid var(--ink);margin:10px 0 8px}
+.balken b{display:block;height:100%;background:var(--blue)}
+.info{font-size:.85rem}
+.blatt svg{display:block;width:134px;height:134px;margin:10px auto}
+.spruch b{font-size:1.15rem}
+.spruch small{font-weight:400}
+.spruch{min-height:112px;display:grid;place-items:center;align-content:center;gap:6px;padding:10px;background:var(--blue);color:#171717;font-weight:700;border:2px solid #171717;box-shadow:4px 4px 0 #171717}
+.hinweis{margin-top:14px;font-size:.9rem}
+.oben .hinweis{animation:hops 1.2s infinite}
+@keyframes hops{50%{transform:translateY(5px)}}
+.plopp{position:fixed;z-index:9;width:88px;height:88px;pointer-events:none;animation:plopp 1.9s forwards}
+.plopp svg{width:100%;height:100%}
+@keyframes plopp{0%{transform:scale(0) rotate(-30deg)}20%{transform:scale(1.25) rotate(8deg)}35%,70%{transform:scale(1)}100%{transform:translateY(-70px) scale(.5);opacity:0}}
+#zurueck{margin-top:32px;font:inherit;background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer}
+.fw{position:fixed;inset:0;z-index:20;background:#0a0a0a;display:grid;place-items:center;padding:20px;cursor:pointer}
+.fw canvas{position:absolute;inset:0;width:100%;height:100%}
+.gruss{position:relative;max-width:330px;padding:22px;background:#0a0a0acc;border:3px double #a8d8ef;color:#fff;font-weight:700;line-height:1.5}
+.gruss p{margin:0 0 14px}
+.gruss small{font-weight:400;opacity:.7}
+@media (prefers-reduced-motion:reduce){.oben .hinweis,.plopp{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>come on handsome you can do this! 🤍</h1>
+<div class="kopf"><i></i><span>Jonas</span><i></i></div>
+<div class="stapel" id="stapel"></div>
+<button id="zurueck" hidden>↺ Blatt zurückkleben</button>
+</main>
+<script>
+const tagNr=x=>Date.parse(x)/864e5;
+const S=tagNr('2026-12-07'), E=tagNr('2027-02-26')+1;
+const wt=d=>new Date(d*864e5).getUTCDay();
+const FREI=['2026-12-24','2026-12-25','2027-01-01'].map(tagNr);
+const arbeit=d=>wt(d)%6>0&&!FREI.includes(d);
+function zaehle(a,b){let n=0;for(let d=a;d<b;d++)if(arbeit(d))n++;return n}
+const GES=zaehle(S,E);
+const fertig=d=>zaehle(S,Math.min(d,E));
+const proz=f=>f/GES*100;
+const jetzt=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5};
+const lies=()=>{try{return +localStorage.getItem('ab3')}catch(e){return 0}};
+const merke=v=>{try{localStorage.setItem('ab3',v)}catch(e){}};
+const $=id=>document.getElementById(id);
+let heute,offen;
+
+const K='stroke="#171717" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+// 0 Herz, 1 Zwinkern, 2 Sonnenbrille, 3 Krone, 4 Fliege, 5 Kopfhörer, 6 schläft
+function affe(i){
+  const auge=x=>`<circle cx="${x}" cy="48" r="5" fill="#171717"/><circle cx="${x+2}" cy="46" r="1.8" fill="#fff"/>`;
+  const zu=(x,k)=>`<path d="M${x-6} 48q6 ${k} 12 0" fill="none" ${K}/>`;
+  const augen=i===1?auge(39)+zu(61,-8):i===6?zu(39,8)+zu(61,8):auge(39)+auge(61);
+  const extra=[
+   `<path d="M50 98C28 86 32 73 42 73q6 0 8 6q2-6 8-6c10 0 14 13-8 25z" fill="#fff" ${K}/>`,
+   '',
+   `<g fill="#171717"><rect x="27" y="41" width="20" height="14" rx="6"/><rect x="53" y="41" width="20" height="14" rx="6"/><path d="M45 44h10v3H45z"/></g><path d="M32 47l7-3M58 47l7-3" stroke="#a8d8ef" stroke-width="2.5"/>`,
+   `<path d="M33 23l-3-20 12 10 8-12 8 12 12-10-3 20q-17-7-34 0z" fill="#a8d8ef" ${K}/>`,
+   `<path d="M50 87L31 77v21zM50 87l19-10v21z" fill="#a8d8ef" ${K}/><circle cx="50" cy="87" r="5" fill="#171717"/>`,
+   `<path d="M15 46C15 2 85 2 85 46" fill="none" stroke="#171717" stroke-width="6"/><g fill="#a8d8ef" ${K}><rect x="6" y="38" width="16" height="25" rx="8"/><rect x="78" y="38" width="16" height="25" rx="8"/></g>`,
+   `<text x="72" y="20" font-size="20" font-weight="700" fill="#5fa8cc">z z</text>`
+  ][i];
+  return `<svg viewBox="0 0 100 100" aria-label="Äffchen"><g fill="#8a5a3c" ${K}><circle cx="17" cy="50" r="14"/><circle cx="83" cy="50" r="14"/></g><g fill="#e4c4a0"><circle cx="17" cy="50" r="7"/><circle cx="83" cy="50" r="7"/></g><g fill="#8a5a3c" ${K}><path d="M46 19q0-13 13-12q-7 4-4 12"/><circle cx="50" cy="50" r="33"/></g><g fill="#e4c4a0"><circle cx="39" cy="47" r="13"/><circle cx="61" cy="47" r="13"/><ellipse cx="50" cy="64" rx="24" ry="17"/></g>${augen}<circle cx="46" cy="61" r="1.8"/><circle cx="54" cy="61" r="1.8"/><path d="M40 69q10 9 20 0" fill="none" ${K}/>${extra}</svg>`;
+}
+
+const ZITATE=[['We did it, Joe!','Kamala Harris'],['You ate that.','Law Roach'],['You’re doing amazing, sweetie!','Kris Jenner'],['Talented, brilliant, incredible, amazing, show stopping!','Lady Gaga'],['That’s hot.','Paris Hilton'],['What, like it’s hard?','Elle Woods'],['You go, Glen Coco!','Damian, Mean Girls'],['Shantay, you stay.','RuPaul'],['Legen… wait for it… dary!','Barney Stinson'],['Wow.','Owen Wilson'],['Treat yo’ self!','Tom & Donna, Parks and Recreation'],['Yas queen!','Ilana, Broad City'],['Very demure, very mindful.','Jools Lebron'],['PARKOUR!','Michael Scott'],['Noice!','Jake Peralta'],['Make it work!','Tim Gunn'],['I’m the king of the world!','Jack, Titanic'],['Yes, chef!','The Bear'],['Condragulations!','RuPaul'],['I love that journey for me.','Alexis Rose'],['I am Kenough.','Kens Hoodie'],['Yeah, baby!','Austin Powers'],['This is fine.','Hund im brennenden Zimmer'],['That’s all.','Miranda Priestly']];
+const SL=['You served cunt today.','Mawmaw, that was fabulous!','You ate and left no crumbs.','Serving intern realness. The judges are gagging.','Sickening. In the best way.','Today’s category: Office Excellence. You won.','Mother is mothering. Again.','Snatched. Scalped. Served.','Hunty, you did THAT.','Slay the day, nap the evening.','Your work ethic? Iconic.','Werk!','Fierce, flawless, fully booked.','That was giving CEO. Immediately.','Yas, king, yas!','Ten, ten, ten across the board!','Camp, class and a clean inbox.','You didn’t just clock in, you made an entrance.','Wig: snatched. Deadlines: crushed.','Handsome AND hardworking. Unfair.','Ich bin so stolz auf dich 🤍','The office hallway was a runway and you owned it.','Not a single flop today. Not one.','Absolutely iconic behavior, Jonas.','Another day, another standing ovation.','Say it loud: I SERVED.'].map(t=>[t,'']);
+const FRT=['Day off. Serve nothing but brunch.','Rest is part of the look.','Couch, snacks, drama. Perfect.','Off duty, still iconic.','No deadlines, only vibes.','Today’s category: Bed Realness.','Hydrate, moisturize, do nothing.','Der Kalender sagt: Füße hoch.','You’ve earned this nap. Legally.','Brunch is a personality today.','Even kings need a spa day.','Sweatpants are a power move.','Nothing to see here, just a king resting.','Pyjama Fashion Week: you’re the headliner.','Zero emails. Maximum glow.','Charging… please do not disturb.','Cozy era: activated.','Chaos canceled. Snacks confirmed.','Gönn dir. Wirklich. Heute.','Plot twist: nobody needs you today.','Say it with me: no alarm clock.','Soft launch of a very lazy day.','Sunday reset, king.','Main character is resting.','Today’s only task: be adored.'];
+const Z=ZITATE.slice(1),TAGE=[];
+for(let i=0;i<Math.max(Z.length,SL.length);i++){if(Z[i])TAGE.push(Z[i]);if(SL[i])TAGE.push(SL[i])}
+const MEILEN=[[25,'Ein Viertel ist geschafft! 🎈'],[50,'HALBZEIT! 🎉'],[75,'Nur noch ein Viertel! 🚀']];
+
+function blatt(d,oben){
+  const a=arbeit(d),f=fertig(oben?d:d+1),p=proz(f),ende=f===GES;
+  const meile=MEILEN.find(([m])=>proz(fertig(d))<m&&p>=m);
+  const z=ende?ZITATE[0]:a?TAGE[(f-8+TAGE.length*2)%TAGE.length]:[FRT[((d-S)-zaehle(S,d)-2+FRT.length*9)%FRT.length],''];
+  const lob=ende?'GESCHAFFT!!! 🥳':meile?meile[1]:'';
+  const bild=ende||meile?3:!a?6:oben?5:f%5;
+  const s=oben?(a?'Feierabend? Dann reiß den Tag ab!':'Heute ist frei. Reiß mich trotzdem ab!'):`${lob?`<small>${lob}</small>`:''}<b>${z[1]?`“${z[0]}”`:z[0]}</b>${z[1]?`<small>– ${z[1]}</small>`:''}`;
+  const datum=new Date(d*864e5).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+  const el=document.createElement('div');
+  el.className='blatt'+(oben?' oben':'');
+  el.innerHTML=`<div class="datum">${datum}</div><div class="zahl"><span>${p.toFixed(2).replace('.',',')}%</span></div><div>geschafft</div><div class="balken"><b style="width:${p}%"></b></div><div class="info">${f} von ${GES} Arbeitstagen, noch ${GES-f}</div>${affe(bild)}<div class="spruch">${s}</div><div class="hinweis">${oben?'👇 Reiß mich runter!':'Morgen gibt’s das nächste Blatt 🤍'}</div>`;
+  return el;
+}
+function plopp(){
+  const e=document.createElement('div');e.className='plopp';
+  e.innerHTML=affe(Math.random()*7|0);
+  e.style.left=Math.random()*72+3+'vw';e.style.top=Math.random()*75+8+'vh';
+  document.body.append(e);setTimeout(()=>e.remove(),1900);
+}
+const feier=n=>{for(let i=0;i<n;i++)setTimeout(plopp,i*130)};
+const ZACKEN='polygon('+Array.from({length:21},(_,i)=>`${i*5}% ${i%2?0:12}px`).join()+',100% 100%,0 100%)';
+const fw=()=>{try{return localStorage.getItem('fw')}catch(e){return 1}};
+const schluss=()=>fertig(heute+1)===GES&&(heute<E||!fw());
+function feuerwerk(){
+  if(document.querySelector('.fw'))return;
+  try{localStorage.setItem('fw',1)}catch(e){}
+  const o=document.createElement('div');o.className='fw';
+  o.innerHTML=`<canvas></canvas><div class='gruss'><p>For surviving those tough weeks you can choose what we're gonna do tonight! Your wish is my command!</p><p>Love,<br>René</p><small>Zum Schließen tippen</small></div>`;
+  document.body.append(o);
+  const c=o.firstChild,x=c.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const W=c.width=innerWidth,H=c.height=innerHeight,F=['#ffffff','#a8d8ef','#e4c4a0','#d9d7d2'];
+  let P=[];
+  const burst=()=>{const cx=W*(.15+Math.random()*.7),cy=H*(.1+Math.random()*.4),col=F[Math.random()*4|0];for(let i=0;i<80;i++){const a=Math.random()*6.283,v=1+Math.random()*3.5;P.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:col})}};
+  const iv=calm?0:setInterval(burst,700);
+  if(!calm)burst();
+  (function loop(){
+    if(!o.isConnected)return;
+    x.fillStyle='rgba(10,10,10,.2)';x.fillRect(0,0,W,H);
+    P=P.filter(p=>p.l>0);
+    for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.vx*=.99;p.l-=.01;x.globalAlpha=p.l;x.fillStyle=p.c;x.fillRect(p.x,p.y,3,3)}
+    x.globalAlpha=1;requestAnimationFrame(loop);
+  })();
+  o.onclick=()=>{clearInterval(iv);o.remove()};
+}
+function reissen(el){
+  if(!offen)return;
+  offen=false;merke(heute);$('zurueck').hidden=false;
+  el.style.cssText+=`;clip-path:${ZACKEN};pointer-events:none;transition:transform .9s ease-in,opacity .9s;transform:translateY(100vh) rotate(25deg);opacity:0`;
+  navigator.vibrate?.(40);
+  setTimeout(()=>el.remove(),900);setTimeout(()=>feier(10),350);if(schluss())setTimeout(feuerwerk,1100);
+}
+function ziehbar(el){
+  let y0=null,dy=0;
+  el.tabIndex=0;el.onkeydown=e=>{if(e.key==='Enter')reissen(el)};
+  el.onpointerdown=e=>{y0=e.clientY;dy=0;el.setPointerCapture(e.pointerId);el.style.transition='none'};
+  el.onpointermove=e=>{
+    if(y0===null||!offen)return;
+    dy=Math.max(0,e.clientY-y0);
+    el.style.clipPath=dy>15?ZACKEN:'';
+    el.style.transform=`translateY(${dy*.6}px) rotate(${dy*.04}deg)`;
+  };
+  el.onpointerup=el.onpointercancel=()=>{
+    if(y0===null)return;
+    y0=null;
+    if(dy>110)reissen(el);
+    else if(offen){el.style.transition='.3s';el.style.transform='';el.style.clipPath=''}
+  };
+}
+function fit(){
+  document.querySelectorAll('.zahl').forEach(z=>{
+    z.style.fontSize='';
+    const k=z.clientWidth/z.firstElementChild.getBoundingClientRect().width;
+    if(z.clientWidth&&k<1)z.style.fontSize=parseFloat(getComputedStyle(z).fontSize)*k*.97+'px';
+  });
+}
+function render(){
+  heute=jetzt();offen=lies()!==heute;
+  const unten=blatt(heute);unten.onclick=()=>feier(3);
+  $('stapel').replaceChildren(unten);
+  if(offen){const o=blatt(heute,true);$('stapel').append(o);ziehbar(o)}
+  fit();
+  $('zurueck').hidden=offen;
+  if(!offen&&schluss())setTimeout(feuerwerk,500);
+}
+$('zurueck').onclick=()=>{merke(0);render()};
+document.onvisibilitychange=()=>{if(!document.hidden&&jetzt()!==heute)render()};
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!offen&&!document.hidden)plopp()},5000);
+document.fonts?.ready.then(fit);addEventListener('resize',fit);
+render();
+if(location.hash==='#feuerwerk')setTimeout(feuerwerk,400);
+</script>
+</body>
+</html>

@@ -32,6 +32,10 @@ h1{font-size:1.35rem;margin:0 0 18px;text-wrap:balance}
 .spruch{min-height:112px;display:grid;place-items:center;align-content:center;gap:6px;padding:10px;background:var(--blue);color:#171717;font-weight:700;border:2px solid #171717;box-shadow:4px 4px 0 #171717}
 .hinweis{margin-top:14px;font-size:.9rem}
 .oben .hinweis{animation:hops 1.2s infinite}
+.oben.zu{cursor:not-allowed;touch-action:pan-y}
+.oben.zu .hinweis{animation:none}
+.wackel{animation:wackel .45s}
+@keyframes wackel{20%{transform:translateX(-7px) rotate(-.8deg)}40%{transform:translateX(7px) rotate(.8deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @keyframes hops{50%{transform:translateY(5px)}}
 .plopp{position:fixed;z-index:9;width:88px;height:88px;pointer-events:none;animation:plopp 1.9s forwards}
 .plopp svg{width:100%;height:100%}
@@ -42,7 +46,7 @@ h1{font-size:1.35rem;margin:0 0 18px;text-wrap:balance}
 .gruss{position:relative;max-width:330px;padding:22px;background:#0a0a0acc;border:3px double #a8d8ef;color:#fff;font-weight:700;line-height:1.5}
 .gruss p{margin:0 0 14px}
 .gruss small{font-weight:400;opacity:.7}
-@media (prefers-reduced-motion:reduce){.oben .hinweis,.plopp{animation:none}}
+@media (prefers-reduced-motion:reduce){.oben .hinweis,.plopp,.wackel{animation:none}}
 </style>
 </head>
 <body>
@@ -67,6 +71,12 @@ const lies=()=>{try{return +localStorage.getItem('ab3')}catch(e){return 0}};
 const merke=v=>{try{localStorage.setItem('ab3',v)}catch(e){}};
 const $=id=>document.getElementById(id);
 let heute,offen;
+const FEIERABEND=15*60+30; // ab dieser Uhrzeit (Minuten seit Mitternacht) darf an Arbeitstagen abgerissen werden
+const UHR=`${FEIERABEND/60|0}:${String(FEIERABEND%60).padStart(2,'0')}`;
+const minJetzt=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const gesperrt=()=>heute>=S&&heute<E&&arbeit(heute)&&minJetzt()<FEIERABEND;
+const rest=()=>{const m=FEIERABEND-minJetzt();return m>=60?`${m/60|0} Std. ${m%60} Min.`:`${m} Min.`};
+const obenText=()=>gesperrt()?[`Durchhalten, king! Ab ${UHR} darfst du abreißen.`,`🔒 noch ${rest()}`]:[arbeit(heute)?'Feierabend? Dann reiß den Tag ab!':'Heute ist frei. Reiß mich trotzdem ab!','👇 Reiß mich runter!'];
 
 const K='stroke="#171717" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 // 0 Herz, 1 Zwinkern, 2 Sonnenbrille, 3 Krone, 4 Fliege, 5 Kopfhörer, 6 schläft
@@ -99,11 +109,12 @@ function blatt(d,oben){
   const z=ende?ZITATE[0]:a?TAGE[(f-8+TAGE.length*2)%TAGE.length]:[FRT[((d-S)-zaehle(S,d)-2+FRT.length*9)%FRT.length],''];
   const lob=ende?'GESCHAFFT!!! 🥳':meile?meile[1]:'';
   const bild=ende||meile?3:!a?6:oben?5:f%5;
-  const s=oben?(a?'Feierabend? Dann reiß den Tag ab!':'Heute ist frei. Reiß mich trotzdem ab!'):`${lob?`<small>${lob}</small>`:''}<b>${z[1]?`“${z[0]}”`:z[0]}</b>${z[1]?`<small>– ${z[1]}</small>`:''}`;
+  const s=oben?obenText()[0]:`${lob?`<small>${lob}</small>`:''}<b>${z[1]?`“${z[0]}”`:z[0]}</b>${z[1]?`<small>– ${z[1]}</small>`:''}`;
   const datum=new Date(d*864e5).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
   const el=document.createElement('div');
-  el.className='blatt'+(oben?' oben':'');
-  el.innerHTML=`<div class="datum">${datum}</div><div class="zahl"><span>${p.toFixed(2).replace('.',',')}%</span></div><div>geschafft</div><div class="balken"><b style="width:${p}%"></b></div><div class="info">${f} von ${GES} Arbeitstagen, noch ${GES-f}</div>${affe(bild)}<div class="spruch">${s}</div><div class="hinweis">${oben?'👇 Reiß mich runter!':'Morgen gibt’s das nächste Blatt 🤍'}</div>`;
+  el.className='blatt'+(oben?' oben':'')+(oben&&gesperrt()?' zu':'');
+  if(oben)el.dataset.s=obenText().join('');
+  el.innerHTML=`<div class="datum">${datum}</div><div class="zahl"><span>${p.toFixed(2).replace('.',',')}%</span></div><div>geschafft</div><div class="balken"><b style="width:${p}%"></b></div><div class="info">${f} von ${GES} Arbeitstagen, noch ${GES-f}</div>${affe(bild)}<div class="spruch">${s}</div><div class="hinweis">${oben?obenText()[1]:'Morgen gibt’s das nächste Blatt 🤍'}</div>`;
   return el;
 }
 function plopp(){
@@ -137,8 +148,10 @@ function feuerwerk(){
   })();
   o.onclick=()=>{clearInterval(iv);o.remove()};
 }
+function wackeln(el){el.classList.remove('wackel');void el.offsetWidth;el.classList.add('wackel')}
 function reissen(el){
   if(!offen)return;
+  if(gesperrt()){wackeln(el);return}
   offen=false;merke(heute);$('zurueck').hidden=false;
   el.style.cssText+=`;clip-path:${ZACKEN};pointer-events:none;transition:transform .9s ease-in,opacity .9s;transform:translateY(100vh) rotate(25deg);opacity:0`;
   navigator.vibrate?.(40);
@@ -147,7 +160,7 @@ function reissen(el){
 function ziehbar(el){
   let y0=null,dy=0;
   el.tabIndex=0;el.onkeydown=e=>{if(e.key==='Enter')reissen(el)};
-  el.onpointerdown=e=>{y0=e.clientY;dy=0;el.setPointerCapture(e.pointerId);el.style.transition='none'};
+  el.onpointerdown=e=>{if(gesperrt())return wackeln(el);y0=e.clientY;dy=0;el.setPointerCapture(e.pointerId);el.style.transition='none'};
   el.onpointermove=e=>{
     if(y0===null||!offen)return;
     dy=Math.max(0,e.clientY-y0);
@@ -180,6 +193,16 @@ function render(){
 $('zurueck').onclick=()=>{merke(0);render()};
 document.onvisibilitychange=()=>{if(!document.hidden&&jetzt()!==heute)render()};
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!offen&&!document.hidden)plopp()},5000);
+function tick(){
+  if(jetzt()!==heute){render();return}
+  const el=document.querySelector('.oben');
+  if(!el||!offen)return;
+  const g=gesperrt(),[a,b]=obenText();
+  if(el.dataset.s!==a+b){el.dataset.s=a+b;el.querySelector('.spruch').textContent=a;el.querySelector('.hinweis').textContent=b}
+  if(el.classList.contains('zu')&&!g&&!document.hidden)feier(3);
+  el.classList.toggle('zu',g);
+}
+setInterval(tick,1000);
 document.fonts?.ready.then(fit);addEventListener('resize',fit);
 render();
 if(location.hash==='#feuerwerk')setTimeout(feuerwerk,400);
